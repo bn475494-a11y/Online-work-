@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Work Portal</title>
+  <!-- EmailJS SDK for Real Email OTP Verification -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --bg-card: #0f172a;
+      --bg-option: #162038;
+      --bg-option-hover: #1e2c4d;
+      --accent-blue: #2563eb;
+      --accent-cyan: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #1e293b;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      letter-spacing: 0.5px;
+    }
+
+    .candidate-badge {
+      background-color: rgba(37, 99, 235, 0.15);
+      border: 1px solid var(--accent-blue);
+      color: var(--accent-cyan);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"] {
+      width: 100%;
+      padding: 12px 14px;
+      background-color: var(--bg-dark);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    input[readonly] {
+      background-color: #0b1120;
+      color: var(--accent-cyan);
+      border-color: #1e3a8a;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .inline-row input {
+      flex: 1;
+    }
+
+    .btn-secondary {
+      padding: 0 16px;
+      background-color: #1e293b;
+      color: var(--accent-cyan);
+      border: 1px solid var(--accent-blue);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background-color: #26354d;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .otp-box {
+      margin-top: 10px;
+      padding: 14px;
+      background-color: var(--bg-dark);
+      border: 1px dashed var(--accent-blue);
+      border-radius: 8px;
+      display: none;
+    }
+
+    .status-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .status-verified {
+      color: var(--success);
+    }
+
+    .status-pending {
+      color: #fbbf24;
+    }
+
+    .map-preview-link {
+      display: none;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      text-decoration: underline;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent-blue), #1d4ed8);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      margin-top: 10px;
+    }
+
+    .btn:disabled {
+      background: #1e293b;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .btn:hover:not(:disabled) {
+      opacity: 0.95;
+    }
+
+    /* Quiz Header & Progress */
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stage-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .stage-count {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background-color: var(--bg-dark);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      width: 25%;
+      transition: width 0.3s ease;
+    }
+
+    /* Question Cards */
+    .question-card {
+      background-color: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+      transition: border-color 0.2s;
+    }
+
+    .question-card.wrong {
+      border-color: var(--error);
+    }
+
+    .question-text {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-option);
+      border: 1px solid transparent;
+      padding: 11px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 400;
+      margin-bottom: 0;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .option-label:hover {
+      background-color: var(--bg-option-hover);
+      border-color: #334155;
+    }
+
+    input[type="radio"] {
+      accent-color: var(--accent-cyan);
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    /* Alert Messages */
+    .alert-box {
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: none;
+      text-align: center;
+    }
+
+    .alert-error {
+      background-color: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--error);
+      color: #fca5a5;
+    }
+
+    .alert-success {
+      background-color: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success);
+      color: #6ee7b7;
+    }
+
+    /* Summary Table */
+    .summary-card {
+      background-color: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.92rem;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-label {
+      color: var(--text-muted);
+    }
+
+    .summary-value {
+      font-weight: 600;
+      color: #ffffff;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">ONLINE WORK PORTAL</div>
+    <div id="candidateBadge" class="candidate-badge"></div>
+  </header>
+
+  <main>
+    <!-- STEP 1: REGISTRATION & VERIFICATION SECTION -->
+    <section id="registerSection" class="container">
+      <h1>Online Work Registration</h1>
+      <p class="subtitle">
+        Verify your active email address and current map location to start the Online Work Assessment (20 Questions) and qualify for the first-place reward.
+      </p>
+
+      <div id="regError" class="alert-box alert-error"></div>
+      <div id="regSuccess" class="alert-box alert-success"></div>
+
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="e.g. Brook Abayne" required />
+        </div>
+
+        <!-- EMAIL + OTP VERIFICATION -->
+        <div class="form-group">
+          <label for="email">Active Email Address (Verification Required)</label>
+          <div class="inline-row">
+            <input type="email" id="email" placeholder="Enter your real email address" required />
+            <button type="button" id="sendOtpBtn" class="btn-secondary">Send Code</button>
+          </div>
+          <div id="emailStatus" class="status-tag status-pending">● Email not verified yet</div>
+
+          <!-- OTP INPUT BOX -->
+          <div id="otpBox" class="otp-box">
+            <label for="otpInput" style="font-size: 0.85rem;">Enter the 6-digit code sent to your email:</label>
+            <div class="inline-row">
+              <input type="text" id="otpInput" maxlength="6" placeholder="123456" />
+              <button type="button" id="verifyOtpBtn" class="btn-secondary">Verify Code</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" placeholder="e.g. +251 912 345 678" required />
+        </div>
+
+        <!-- LIVE MAP / GPS LOCATION -->
+        <div class="form-group">
+          <label for="locationInput">Current Work Location (Map Coordinates)</label>
+          <div class="inline-row">
+            <input type="text" id="locationInput" placeholder="Click 'Find My Location' to detect coordinates" readonly required />
+            <button type="button" id="getLocationBtn" class="btn-secondary">Find My Location</button>
+          </div>
+          <a id="mapPreviewLink" class="map-preview-link" href="#" target="_blank">View detected location on Google Maps ↗</a>
+        </div>
+
+        <button type="submit" id="startBtn" class="btn" disabled>Start Online Work</button>
+      </form>
+    </section>
+
+    <!-- STEP 2: QUIZ SECTION -->
+    <section id="quizSection" class="container hidden">
+      <div class="quiz-top">
+        <div id="stageTitle" class="stage-title">Stage 1 of 4: Measurement & Motion</div>
+        <div id="questionRange" class="stage-count">Questions 1 – 5 of 20</div>
+      </div>
+
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div id="questionsContainer"></div>
+
+      <div id="quizFeedback" class="alert-box"></div>
+
+      <button id="checkBtn" type="button" class="btn">Check</button>
+    </section>
+
+    <!-- STEP 3: COMPLETION & SUBMISSION SECTION -->
+    <section id="completeSection" class="container hidden">
+      <h1>Online Work Completed!</h1>
+      <p class="subtitle">
+        Congratulations! You have completed all 20 questions. Your verified profile and map location have been submitted to the administrator for reward review.
+      </p>
+
+      <div id="submitStatus" class="alert-box alert-success" style="display: block;">
+        Submitting your verified details...
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-row">
+          <span class="summary-label">Worker Name</span>
+          <span id="sumName" class="summary-value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Verified Email</span>
+          <span id="sumEmail" class="summary-value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Phone Number</span>
+          <span id="sumPhone" class="summary-value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Map Coordinates</span>
+          <span id="sumLocation" class="summary-value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Google Maps Link</span>
+          <span class="summary-value"><a id="sumMapLink" href="#" target="_blank" style="color: #38bdf8;">Open Map ↗</a></span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Task Score</span>
+          <span class="summary-value" style="color: #10b981;">20 / 20 (Passed)</span>
+        </div>
+      </div>
+
+      <button id="restartBtn" type="button" class="btn">Back to Portal</button>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // FORMSPREE ENDPOINT CONFIGURED WITH YOUR LINK
+    // =========================================================================
+    const FORMSPREE_ENDPOINT = "https://formspree.io/f/mwloygdk";
+
+    // Optional: Add EmailJS keys if you want real OTP emails sent to users
+    const EMAILJS_PUBLIC_KEY  = "YOUR_EMAILJS_PUBLIC_KEY";
+    const EMAILJS_SERVICE_ID  = "YOUR_EMAILJS_SERVICE_ID";
+    const EMAILJS_TEMPLATE_ID = "YOUR_EMAILJS_TEMPLATE_ID";
+    // =========================================================================
+
+    if (EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY") {
+      emailjs.init(EMAILJS_PUBLIC_KEY);
+    }
+
+    // 20 Grade 9 Physics Questions grouped into 4 stages (5 per stage)
+    const stagesData = [
+      {
+        title: "Stage 1 of 4: Measurement & Motion",
+        questions: [
+          {
+            q: "1. What is the SI unit of velocity?",
+            options: ["m/s²", "m/s", "km/h", "N·s"],
+            answer: 1
+          },
+          {
+            q: "2. Which of the following is a vector quantity?",
+            options: ["Speed", "Distance", "Displacement", "Mass"],
+            answer: 2
+          },
+          {
+            q: "3. A car travels 100 meters in 5 seconds at constant speed. What is its speed?",
+            options: ["500 m/s", "20 m/s", "50 m/s", "25 m/s"],
+            answer: 1
+          },
+          {
+            q: "4. What does the slope of a velocity-time graph represent?",
+            options: ["Distance", "Displacement", "Acceleration", "Speed"],
+            answer: 2
+          },
+          {
+            q: "5. Which instrument is best suited to measure the diameter of a thin wire accurately?",
+            options: ["Meter rule", "Measuring tape", "Micrometer screw gauge", "Spring balance"],
+            answer: 2
+          }
+        ]
+      },
+      {
+        title: "Stage 2 of 4: Forces & Newton's Laws",
+        questions: [
+          {
+            q: "6. Which of Newton's laws is also known as the Law of Inertia?",
+            options: ["First Law", "Second Law", "Third Law", "Law of Gravitation"],
+            answer: 0
+          },
+          {
+            q: "7. What force is required to accelerate a 4 kg object at 3 m/s²?",
+            options: ["7 N", "1.33 N", "12 N", "0.75 N"],
+            answer: 2
+          },
+          {
+            q: "8. What is the SI unit of force?",
+            options: ["Joule", "Watt", "Pascal", "Newton"],
+            answer: 3
+          },
+          {
+            q: "9. Weight is defined as the gravitational force acting on an object's:",
+            options: ["Volume", "Mass", "Density", "Area"],
+            answer: 1
+          },
+          {
+            q: "10. According to Newton's Third Law, action and reaction forces act on:",
+            options: ["The same object in the same direction", "Different objects in opposite directions", "The same object in opposite directions", "Different objects in the same direction"],
+            answer: 1
+          }
+        ]
+      },
+      {
+        title: "Stage 3 of 4: Work, Energy, Power & Pressure",
+        questions: [
+          {
+            q: "11. Work is done when a force causes an object to move in the direction of the:",
+            options: ["Friction", "Gravity", "Force", "Normal reaction"],
+            answer: 2
+          },
+          {
+            q: "12. What is the SI unit of power?",
+            options: ["Joule", "Newton", "Watt", "Pascal"],
+            answer: 2
+          },
+          {
+            q: "13. Which type of energy does a stretched rubber band possess?",
+            options: ["Kinetic energy", "Elastic potential energy", "Thermal energy", "Sound energy"],
+            answer: 1
+          },
+          {
+            q: "14. Pressure is defined as force divided by:",
+            options: ["Volume", "Mass", "Area", "Distance"],
+            answer: 2
+          },
+          {
+            q: "15. A machine lifts a 50 N load through a height of 2 meters. How much work is done?",
+            options: ["25 J", "52 J", "100 J", "48 J"],
+            answer: 2
+          }
+        ]
+      },
+      {
+        title: "Stage 4 of 4: Heat, Waves & Electricity",
+        questions: [
+          {
+            q: "16. How does heat travel from the Sun to the Earth through empty space?",
+            options: ["Conduction", "Convection", "Radiation", "Evaporation"],
+            answer: 2
+          },
+          {
+            q: "17. What is the normal human body temperature on the Celsius scale?",
+            options: ["100 °C", "37 °C", "0 °C", "98.6 °C"],
+            answer: 1
+          },
+          {
+            q: "18. Sound waves cannot travel through:",
+            options: ["Water", "Steel", "Air", "A vacuum"],
+            answer: 3
+          },
+          {
+            q: "19. What is the SI unit of electric current?",
+            options: ["Volt", "Ohm", "Ampere", "Coulomb"],
+            answer: 2
+          },
+          {
+            q: "20. According to Ohm's Law, Voltage (V) is equal to:",
+            options: ["I / R", "I × R", "R / I", "I + R"],
+            answer: 1
+          }
+        ]
+      }
+    ];
+
+    let currentStage = 0;
+    let generatedOtp = null;
+    let isEmailVerified = false;
+    let isLocationCaptured = false;
+
+    let worker = {
+      name: "",
+      email: "",
+      phone: "",
+      coordinates: "",
+      mapUrl: ""
+    };
+
+    // DOM Elements
+    const registerSection = document.getElementById("registerSection");
+    const quizSection = document.getElementById("quizSection");
+    const completeSection = document.getElementById("completeSection");
+    const registerForm = document.getElementById("registerForm");
+    const regError = document.getElementById("regError");
+    const regSuccess = document.getElementById("regSuccess");
+
+    const fullNameInput = document.getElementById("fullName");
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+    const sendOtpBtn = document.getElementById("sendOtpBtn");
+    const otpBox = document.getElementById("otpBox");
+    const otpInput = document.getElementById("otpInput");
+    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
+    const emailStatus = document.getElementById("emailStatus");
+
+    const locationInput = document.getElementById("locationInput");
+    const getLocationBtn = document.getElementById("getLocationBtn");
+    const mapPreviewLink = document.getElementById("mapPreviewLink");
+    const startBtn = document.getElementById("startBtn");
+
+    const candidateBadge = document.getElementById("candidateBadge");
+    const stageTitle = document.getElementById("stageTitle");
+    const questionRange = document.getElementById("questionRange");
+    const progressFill = document.getElementById("progressFill");
+    const questionsContainer = document.getElementById("questionsContainer");
+    const quizFeedback = document.getElementById("quizFeedback");
+    const checkBtn = document.getElementById("checkBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    function updateStartButtonState() {
+      const hasName = fullNameInput.value.trim().length > 1;
+      const hasPhone = phoneInput.value.trim().length > 5;
+      startBtn.disabled = !(hasName && hasPhone && isEmailVerified && isLocationCaptured);
+    }
+
+    fullNameInput.addEventListener("input", updateStartButtonState);
+    phoneInput.addEventListener("input", updateStartButtonState);
+
+    emailInput.addEventListener("input", () => {
+      if (isEmailVerified) {
+        isEmailVerified = false;
+        emailStatus.className = "status-tag status-pending";
+        emailStatus.textContent = "● Email changed — please verify again";
+        updateStartButtonState();
+      }
+    });
+
+    // STEP A: Send 6-Digit Verification Code to User's Email
+    sendOtpBtn.addEventListener("click", function () {
+      const emailVal = emailInput.value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      regError.style.display = "none";
+      regSuccess.style.display = "none";
+
+      if (!emailRegex.test(emailVal)) {
+        regError.textContent = "Please enter a valid email address first.";
+        regError.style.display = "block";
+        return;
+      }
+
+      generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      sendOtpBtn.disabled = true;
+      sendOtpBtn.textContent = "Sending...";
+
+      if (EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY") {
+        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: emailVal,
+          otp_code: generatedOtp
+        }).then(() => {
+          otpBox.style.display = "block";
+          regSuccess.textContent = "Verification code sent to " + emailVal + ". Check your inbox or spam folder.";
+          regSuccess.style.display = "block";
+          sendOtpBtn.disabled = false;
+          sendOtpBtn.textContent = "Resend Code";
+        }).catch(() => {
+          regError.textContent = "Failed to send email. Please check your internet connection or EmailJS setup.";
+          regError.style.display = "block";
+          sendOtpBtn.disabled = false;
+          sendOtpBtn.textContent = "Send Code";
+        });
+      } else {
+        setTimeout(() => {
+          otpBox.style.display = "block";
+          alert("Verification code for " + emailVal + ": " + generatedOtp);
+          regSuccess.textContent = "Verification code generated. Enter the 6-digit code below.";
+          regSuccess.style.display = "block";
+          sendOtpBtn.disabled = false;
+          sendOtpBtn.textContent = "Resend Code";
+        }, 500);
+      }
+    });
+
+    // STEP B: Verify the 6-Digit OTP Code
+    verifyOtpBtn.addEventListener("click", function () {
+      const enteredOtp = otpInput.value.trim();
+      regError.style.display = "none";
+
+      if (enteredOtp === generatedOtp && generatedOtp !== null) {
+        isEmailVerified = true;
+        otpBox.style.display = "none";
+        emailInput.readOnly = true;
+        sendOtpBtn.disabled = true;
+        emailStatus.className = "status-tag status-verified";
+        emailStatus.textContent = "✔ Active Email Verified";
+        regSuccess.textContent = "Email verified successfully!";
+        regSuccess.style.display = "block";
+        updateStartButtonState();
+      } else {
+        regError.textContent = "Invalid verification code. Please check your email and try again.";
+        regError.style.display = "block";
+      }
+    });
+
+    // STEP C: Detect Exact GPS / Map Location
+    getLocationBtn.addEventListener("click", function () {
+      regError.style.display = "none";
+      regSuccess.style.display = "none";
+
+      if (!navigator.geolocation) {
+        regError.textContent = "Geolocation is not supported by your browser.";
+        regError.style.display = "block";
+        return;
+      }
+
+      getLocationBtn.disabled = true;
+      getLocationBtn.textContent = "Locating...";
+
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          const lat = position.coords.latitude.toFixed(6);
+          const lng = position.coords.longitude.toFixed(6);
+          const coordsText = `${lat}, ${lng}`;
+          const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+          locationInput.value = coordsText;
+          mapPreviewLink.href = googleMapsUrl;
+          mapPreviewLink.style.display = "inline-block";
+
+          worker.coordinates = coordsText;
+          worker.mapUrl = googleMapsUrl;
+          isLocationCaptured = true;
+
+          getLocationBtn.disabled = false;
+          getLocationBtn.textContent = "Location Found ✔";
+          updateStartButtonState();
+        },
+        function () {
+          getLocationBtn.disabled = false;
+          getLocationBtn.textContent = "Find My Location";
+          regError.textContent = "Location access denied or GPS is turned off. Please enable Location/GPS on your device to continue.";
+          regError.style.display = "block";
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    // STEP D: Start Online Work Assessment
+    registerForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      if (!isEmailVerified || !isLocationCaptured) {
+        regError.textContent = "Please verify your email address and capture your GPS map location first.";
+        regError.style.display = "block";
+        return;
+      }
+
+      worker.name = fullNameInput.value.trim();
+      worker.email = emailInput.value.trim();
+      worker.phone = phoneInput.value.trim();
+
+      candidateBadge.textContent = "Worker: " + worker.name;
+      candidateBadge.style.display = "inline-block";
+
+      registerSection.classList.add("hidden");
+      quizSection.classList.remove("hidden");
+
+      currentStage = 0;
+      renderStage();
+    });
+
+    // Render Current Stage (5 Questions)
+    function renderStage() {
+      const stage = stagesData[currentStage];
+      stageTitle.textContent = stage.title;
+
+      const startNum = currentStage * 5 + 1;
+      const endNum = startNum + 4;
+      questionRange.textContent = `Questions ${startNum} – ${endNum} of 20`;
+      progressFill.style.width = `${((currentStage + 1) / stagesData.length) * 100}%`;
+
+      quizFeedback.style.display = "none";
+      questionsContainer.innerHTML = "";
+
+      stage.questions.forEach((item, qIndex) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.id = `q-card-${qIndex}`;
+
+        const qText = document.createElement("div");
+        qText.className = "question-text";
+        qText.textContent = item.q;
+        card.appendChild(qText);
+
+        const optionsDiv = document.createElement("div");
+        optionsDiv.className = "options-list";
+
+        item.options.forEach((opt, optIndex) => {
+          const label = document.createElement("label");
+          label.className = "option-label";
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `question_${qIndex}`;
+          radio.value = optIndex;
+
+          radio.addEventListener("change", () => {
+            card.classList.remove("wrong");
+            quizFeedback.style.display = "none";
+          });
+
+          const span = document.createElement("span");
+          span.textContent = opt;
+
+          label.appendChild(radio);
+          label.appendChild(span);
+          optionsDiv.appendChild(label);
+        });
+
+        card.appendChild(optionsDiv);
+        questionsContainer.appendChild(card);
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Handle "Check" Button Click
+    checkBtn.addEventListener("click", function () {
+      const stage = stagesData[currentStage];
+      let allAnswered = true;
+      let allCorrect = true;
+
+      stage.questions.forEach((item, qIndex) => {
+        const card = document.getElementById(`q-card-${qIndex}`);
+        const selected = document.querySelector(`input[name="question_${qIndex}"]:checked`);
+
+        card.classList.remove("wrong");
+
+        if (!selected) {
+          allAnswered = false;
+          card.classList.add("wrong");
+        } else if (parseInt(selected.value, 10) !== item.answer) {
+          allCorrect = false;
+          card.classList.add("wrong");
+        }
+      });
+
+      if (!allAnswered) {
+        quizFeedback.className = "alert-box alert-error";
+        quizFeedback.textContent = "Please answer all 5 questions before clicking Check.";
+        quizFeedback.style.display = "block";
+        return;
+      }
+
+      if (!allCorrect) {
+        quizFeedback.className = "alert-box alert-error";
+        quizFeedback.textContent = "Incorrect! Please try again.";
+        quizFeedback.style.display = "block";
+        return;
+      }
+
+      quizFeedback.className = "alert-box alert-success";
+      quizFeedback.textContent = "Correct! Moving to the next stage...";
+      quizFeedback.style.display = "block";
+
+      setTimeout(() => {
+        currentStage++;
+        if (currentStage < stagesData.length) {
+          renderStage();
+        } else {
+          showCompletionAndSendData();
+        }
+      }, 800);
+    });
+
+    // Show Final Completion Screen & Send Worker Info + Map Location to Formspree
+    function showCompletionAndSendData() {
+      quizSection.classList.add("hidden");
+      completeSection.classList.remove("hidden");
+
+      document.getElementById("sumName").textContent = worker.name;
+      document.getElementById("sumEmail").textContent = worker.email;
+      document.getElementById("sumPhone").textContent = worker.phone;
+      document.getElementById("sumLocation").textContent = worker.coordinates;
+
+      const sumMapLink = document.getElementById("sumMapLink");
+      sumMapLink.href = worker.mapUrl;
+
+      const submitStatus = document.getElementById("submitStatus");
+
+      fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          subject: "New Online Work Completion - " + worker.name,
+          Full_Name: worker.name,
+          email: worker.email,
+          Phone_Number: worker.phone,
+          GPS_Coordinates: worker.coordinates,
+          Google_Maps_Link: worker.mapUrl,
+          message: `Worker ${worker.name} (${worker.phone}, ${worker.email}) completed all 20 questions at location ${worker.coordinates} - ${worker.mapUrl}`
+        })
+      })
+      .then(res => {
+        if (res.ok) {
+          submitStatus.className = "alert-box alert-success";
+          submitStatus.textContent = "✔ Your verified details and map location have been sent to the administrator.";
+        } else {
+          submitStatus.className = "alert-box alert-error";
+          submitStatus.textContent = "Submission failed. Please verify your Formspree form is active.";
+        }
+      })
+      .catch(() => {
+        submitStatus.className = "alert-box alert-error";
+        submitStatus.textContent = "Network error while sending completion report.";
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Reset Portal
+    restartBtn.addEventListener("click", function () {
+      registerForm.reset();
+      isEmailVerified = false;
+      isLocationCaptured = false;
+      generatedOtp = null;
+      emailInput.readOnly = false;
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = "Send Code";
+      getLocationBtn.textContent = "Find My Location";
+      emailStatus.className = "status-tag status-pending";
+      emailStatus.textContent = "● Email not verified yet";
+      mapPreviewLink.style.display = "none";
+      regError.style.display = "none";
+      regSuccess.style.display = "none";
+      candidateBadge.style.display = "none";
+      startBtn.disabled = true;
+
+      completeSection.classList.add("hidden");
+      registerSection.classList.remove("hidden");
+      currentStage = 0;
+    });
+  </script>
+</body>
+</html>
