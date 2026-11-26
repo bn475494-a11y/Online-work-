@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Online Work Portal</title>
-  <!-- EmailJS SDK for Real Email OTP Verification -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root {
       --bg-dark: #070b14;
@@ -162,38 +160,6 @@
     .btn-secondary:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-
-    .otp-box {
-      margin-top: 10px;
-      padding: 14px;
-      background-color: var(--bg-dark);
-      border: 1px dashed var(--accent-blue);
-      border-radius: 8px;
-      display: none;
-    }
-
-    .status-tag {
-      display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-top: 6px;
-    }
-
-    .status-verified {
-      color: var(--success);
-    }
-
-    .status-pending {
-      color: #fbbf24;
-    }
-
-    .map-preview-link {
-      display: none;
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: var(--accent-cyan);
-      text-decoration: underline;
     }
 
     .btn {
@@ -378,11 +344,11 @@
   </header>
 
   <main>
-    <!-- STEP 1: REGISTRATION & VERIFICATION SECTION -->
+    <!-- STEP 1: REGISTRATION & AUTO LOCATION SECTION -->
     <section id="registerSection" class="container">
       <h1>Online Work Registration</h1>
       <p class="subtitle">
-        Verify your active email address and current map location to start the Online Work Assessment (20 Questions) and qualify for the first-place reward.
+        Enter your name, email, and phone number, then tap Find My Location so the system automatically finds and saves your map coordinates, then tap Start Online Work.
       </p>
 
       <div id="regError" class="alert-box alert-error"></div>
@@ -394,38 +360,23 @@
           <input type="text" id="fullName" placeholder="e.g. Brook Abayne" required />
         </div>
 
-        <!-- EMAIL + OTP VERIFICATION -->
-        <div class="form-group">
-          <label for="email">Active Email Address (Verification Required)</label>
-          <div class="inline-row">
-            <input type="email" id="email" placeholder="Enter your real email address" required />
-            <button type="button" id="sendOtpBtn" class="btn-secondary">Send Code</button>
-          </div>
-          <div id="emailStatus" class="status-tag status-pending">● Email not verified yet</div>
-
-          <!-- OTP INPUT BOX -->
-          <div id="otpBox" class="otp-box">
-            <label for="otpInput" style="font-size: 0.85rem;">Enter the 6-digit code sent to your email:</label>
-            <div class="inline-row">
-              <input type="text" id="otpInput" maxlength="6" placeholder="123456" />
-              <button type="button" id="verifyOtpBtn" class="btn-secondary">Verify Code</button>
-            </div>
-          </div>
-        </div>
-
         <div class="form-group">
           <label for="phone">Phone Number</label>
           <input type="tel" id="phone" placeholder="e.g. +251 912 345 678" required />
         </div>
 
-        <!-- LIVE MAP / GPS LOCATION -->
         <div class="form-group">
-          <label for="locationInput">Current Location (Where You Are Filling This Form)</label>
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="Enter your email address" required />
+        </div>
+
+        <!-- AUTO GPS COORDINATE CAPTURE -->
+        <div class="form-group">
+          <label for="locationInput">Location (Map Coordinates)</label>
           <div class="inline-row">
-            <input type="text" id="locationInput" placeholder="Click 'Find My Location' to pin where you are" readonly required />
+            <input type="text" id="locationInput" placeholder="Tap 'Find My Location' to save your coordinates" readonly required />
             <button type="button" id="getLocationBtn" class="btn-secondary">Find My Location</button>
           </div>
-          <a id="mapPreviewLink" class="map-preview-link" href="#" target="_blank">Open exact spot on Map ↗</a>
         </div>
 
         <button type="submit" id="startBtn" class="btn" disabled>Start Online Work</button>
@@ -450,15 +401,15 @@
       <button id="checkBtn" type="button" class="btn">Check</button>
     </section>
 
-    <!-- STEP 3: COMPLETION & SUBMISSION SECTION -->
+    <!-- STEP 3: COMPLETION SECTION -->
     <section id="completeSection" class="container hidden">
       <h1>Online Work Completed!</h1>
       <p class="subtitle">
-        Congratulations! You have completed all 20 questions. Your verified details and exact form-filling location link have been sent to the administrator.
+        Congratulations! You have completed all 20 questions.
       </p>
 
       <div id="submitStatus" class="alert-box alert-success" style="display: block;">
-        Submitting your final completion report...
+        All 20 questions completed.
       </div>
 
       <div class="summary-card">
@@ -467,16 +418,16 @@
           <span id="sumName" class="summary-value"></span>
         </div>
         <div class="summary-row">
-          <span class="summary-label">Email</span>
-          <span id="sumEmail" class="summary-value"></span>
-        </div>
-        <div class="summary-row">
           <span class="summary-label">Phone</span>
           <span id="sumPhone" class="summary-value"></span>
         </div>
         <div class="summary-row">
+          <span class="summary-label">Email</span>
+          <span id="sumEmail" class="summary-value"></span>
+        </div>
+        <div class="summary-row">
           <span class="summary-label">Location Link</span>
-          <span class="summary-value"><a id="sumMapLink" href="#" target="_blank" style="color: #38bdf8;">View Location on Map ↗</a></span>
+          <span class="summary-value"><a id="sumMapLink" href="#" target="_blank" style="color: #38bdf8;">Open Location on Map ↗</a></span>
         </div>
         <div class="summary-row">
           <span class="summary-label">Task Score</span>
@@ -493,16 +444,7 @@
     // FORMSPREE ENDPOINT CONFIGURED WITH YOUR LINK
     // =========================================================================
     const FORMSPREE_ENDPOINT = "https://formspree.io/f/mwloygdk";
-
-    // Optional: Add EmailJS keys if you want real OTP emails sent to users
-    const EMAILJS_PUBLIC_KEY  = "YOUR_EMAILJS_PUBLIC_KEY";
-    const EMAILJS_SERVICE_ID  = "YOUR_EMAILJS_SERVICE_ID";
-    const EMAILJS_TEMPLATE_ID = "YOUR_EMAILJS_TEMPLATE_ID";
     // =========================================================================
-
-    if (EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY") {
-      emailjs.init(EMAILJS_PUBLIC_KEY);
-    }
 
     // 20 Grade 9 Physics Questions grouped into 4 stages (5 per stage)
     const stagesData = [
@@ -629,14 +571,12 @@
     ];
 
     let currentStage = 0;
-    let generatedOtp = null;
-    let isEmailVerified = false;
     let isLocationCaptured = false;
 
     let worker = {
       name: "",
-      email: "",
       phone: "",
+      email: "",
       coordinates: "",
       mapUrl: ""
     };
@@ -650,17 +590,11 @@
     const regSuccess = document.getElementById("regSuccess");
 
     const fullNameInput = document.getElementById("fullName");
-    const emailInput = document.getElementById("email");
     const phoneInput = document.getElementById("phone");
-    const sendOtpBtn = document.getElementById("sendOtpBtn");
-    const otpBox = document.getElementById("otpBox");
-    const otpInput = document.getElementById("otpInput");
-    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
-    const emailStatus = document.getElementById("emailStatus");
+    const emailInput = document.getElementById("email");
 
     const locationInput = document.getElementById("locationInput");
     const getLocationBtn = document.getElementById("getLocationBtn");
-    const mapPreviewLink = document.getElementById("mapPreviewLink");
     const startBtn = document.getElementById("startBtn");
 
     const candidateBadge = document.getElementById("candidateBadge");
@@ -675,109 +609,15 @@
     function updateStartButtonState() {
       const hasName = fullNameInput.value.trim().length > 1;
       const hasPhone = phoneInput.value.trim().length > 5;
-      startBtn.disabled = !(hasName && hasPhone && isEmailVerified && isLocationCaptured);
+      const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim());
+      startBtn.disabled = !(hasName && hasPhone && hasEmail && isLocationCaptured);
     }
 
     fullNameInput.addEventListener("input", updateStartButtonState);
     phoneInput.addEventListener("input", updateStartButtonState);
+    emailInput.addEventListener("input", updateStartButtonState);
 
-    emailInput.addEventListener("input", () => {
-      if (isEmailVerified) {
-        isEmailVerified = false;
-        emailStatus.className = "status-tag status-pending";
-        emailStatus.textContent = "● Email changed — please verify again";
-        updateStartButtonState();
-      }
-    });
-
-    // Helper function to send report to Formspree
-    function sendReportToFormspree(statusLabel, statusMessage) {
-      return fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({
-          subject: `${statusLabel} - ${worker.name}`,
-          Status: statusMessage,
-          Name: worker.name,
-          email: worker.email,
-          Phone: worker.phone,
-          Location_Link: worker.mapUrl,
-          Coordinates: worker.coordinates
-        })
-      });
-    }
-
-    // STEP A: Send 6-Digit Verification Code to User's Email
-    sendOtpBtn.addEventListener("click", function () {
-      const emailVal = emailInput.value.trim();
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-      regError.style.display = "none";
-      regSuccess.style.display = "none";
-
-      if (!emailRegex.test(emailVal)) {
-        regError.textContent = "Please enter a valid email address first.";
-        regError.style.display = "block";
-        return;
-      }
-
-      generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      sendOtpBtn.disabled = true;
-      sendOtpBtn.textContent = "Sending...";
-
-      if (EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY") {
-        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-          to_email: emailVal,
-          otp_code: generatedOtp
-        }).then(() => {
-          otpBox.style.display = "block";
-          regSuccess.textContent = "Verification code sent to " + emailVal + ". Check your inbox or spam folder.";
-          regSuccess.style.display = "block";
-          sendOtpBtn.disabled = false;
-          sendOtpBtn.textContent = "Resend Code";
-        }).catch(() => {
-          regError.textContent = "Failed to send email. Please check your internet connection or EmailJS setup.";
-          regError.style.display = "block";
-          sendOtpBtn.disabled = false;
-          sendOtpBtn.textContent = "Send Code";
-        });
-      } else {
-        setTimeout(() => {
-          otpBox.style.display = "block";
-          alert("Verification code for " + emailVal + ": " + generatedOtp);
-          regSuccess.textContent = "Verification code generated. Enter the 6-digit code below.";
-          regSuccess.style.display = "block";
-          sendOtpBtn.disabled = false;
-          sendOtpBtn.textContent = "Resend Code";
-        }, 500);
-      }
-    });
-
-    // STEP B: Verify the 6-Digit OTP Code
-    verifyOtpBtn.addEventListener("click", function () {
-      const enteredOtp = otpInput.value.trim();
-      regError.style.display = "none";
-
-      if (enteredOtp === generatedOtp && generatedOtp !== null) {
-        isEmailVerified = true;
-        otpBox.style.display = "none";
-        emailInput.readOnly = true;
-        sendOtpBtn.disabled = true;
-        emailStatus.className = "status-tag status-verified";
-        emailStatus.textContent = "✔ Active Email Verified";
-        regSuccess.textContent = "Email verified successfully!";
-        regSuccess.style.display = "block";
-        updateStartButtonState();
-      } else {
-        regError.textContent = "Invalid verification code. Please check your email and try again.";
-        regError.style.display = "block";
-      }
-    });
-
-    // STEP C: Detect Exact GPS Location & Create Direct Map Link
+    // Find My Location: Automatically Find & Save Map Coordinates
     getLocationBtn.addEventListener("click", function () {
       regError.style.display = "none";
       regSuccess.style.display = "none";
@@ -798,16 +638,13 @@
           const coordsText = `${lat}, ${lng}`;
           const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-          locationInput.value = `Pinned Location (${coordsText})`;
-          mapPreviewLink.href = googleMapsUrl;
-          mapPreviewLink.style.display = "inline-block";
-
+          locationInput.value = `Saved Coordinates: ${coordsText}`;
           worker.coordinates = coordsText;
           worker.mapUrl = googleMapsUrl;
           isLocationCaptured = true;
 
           getLocationBtn.disabled = false;
-          getLocationBtn.textContent = "Location Found ✔";
+          getLocationBtn.textContent = "Location Saved ✔";
           updateStartButtonState();
         },
         function () {
@@ -820,28 +657,42 @@
       );
     });
 
-    // STEP D: Start Online Work Assessment & Immediately Notify Admin via Email
+    // Send Name, Phone, Email & Location Link to Your Email via Formspree
+    function sendWorkerReportToEmail() {
+      return fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          subject: "Online Work Start - " + worker.name,
+          Name: worker.name,
+          Phone: worker.phone,
+          email: worker.email,
+          Location: worker.mapUrl
+        })
+      });
+    }
+
+    // Start Online Work -> Send Info + Location Link Immediately to Your Email & Open Quiz
     registerForm.addEventListener("submit", function (e) {
       e.preventDefault();
 
-      if (!isEmailVerified || !isLocationCaptured) {
-        regError.textContent = "Please verify your email address and capture your location first.";
+      if (!isLocationCaptured) {
+        regError.textContent = "Please tap 'Find My Location' first.";
         regError.style.display = "block";
         return;
       }
 
       worker.name = fullNameInput.value.trim();
-      worker.email = emailInput.value.trim();
       worker.phone = phoneInput.value.trim();
+      worker.email = emailInput.value.trim();
 
       startBtn.disabled = true;
       startBtn.textContent = "Starting...";
 
-      // Send immediate notification that user entered the quiz
-      sendReportToFormspree(
-        "Started Online Work",
-        `${worker.name} has entered the website and is currently taking the 20-question assessment.`
-      ).catch(() => {});
+      sendWorkerReportToEmail().catch(() => {});
 
       candidateBadge.textContent = "Worker: " + worker.name;
       candidateBadge.style.display = "inline-block";
@@ -953,42 +804,20 @@
         if (currentStage < stagesData.length) {
           renderStage();
         } else {
-          showCompletionAndSendData();
+          showCompletion();
         }
       }, 800);
     });
 
-    // Show Final Completion Screen & Send Completion Report
-    function showCompletionAndSendData() {
+    // Show Final Completion Screen
+    function showCompletion() {
       quizSection.classList.add("hidden");
       completeSection.classList.remove("hidden");
 
       document.getElementById("sumName").textContent = worker.name;
-      document.getElementById("sumEmail").textContent = worker.email;
       document.getElementById("sumPhone").textContent = worker.phone;
-
-      const sumMapLink = document.getElementById("sumMapLink");
-      sumMapLink.href = worker.mapUrl;
-
-      const submitStatus = document.getElementById("submitStatus");
-
-      sendReportToFormspree(
-        "Completed Online Work (20/20)",
-        `${worker.name} has completed all 20 questions successfully.`
-      )
-      .then(res => {
-        if (res.ok) {
-          submitStatus.className = "alert-box alert-success";
-          submitStatus.textContent = "✔ Your completion report and location link have been sent.";
-        } else {
-          submitStatus.className = "alert-box alert-error";
-          submitStatus.textContent = "Submission failed. Please verify your Formspree form is active.";
-        }
-      })
-      .catch(() => {
-        submitStatus.className = "alert-box alert-error";
-        submitStatus.textContent = "Network error while sending submission.";
-      });
+      document.getElementById("sumEmail").textContent = worker.email;
+      document.getElementById("sumMapLink").href = worker.mapUrl;
 
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -996,16 +825,8 @@
     // Reset Portal
     restartBtn.addEventListener("click", function () {
       registerForm.reset();
-      isEmailVerified = false;
       isLocationCaptured = false;
-      generatedOtp = null;
-      emailInput.readOnly = false;
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = "Send Code";
       getLocationBtn.textContent = "Find My Location";
-      emailStatus.className = "status-tag status-pending";
-      emailStatus.textContent = "● Email not verified yet";
-      mapPreviewLink.style.display = "none";
       regError.style.display = "none";
       regSuccess.style.display = "none";
       candidateBadge.style.display = "none";
