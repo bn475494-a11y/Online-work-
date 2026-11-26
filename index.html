@@ -348,7 +348,7 @@
     <section id="registerSection" class="container">
       <h1>Online Work Registration</h1>
       <p class="subtitle">
-        Enter your name, email, and phone number, then tap Find My Location so the system automatically finds and saves your map coordinates, then tap Start Online Work.
+        Enter your name, phone number, and email, then tap Find My Location so the system automatically finds and saves your map coordinates, then tap Start Online Work.
       </p>
 
       <div id="regError" class="alert-box alert-error"></div>
@@ -441,7 +441,7 @@
 
   <script>
     // =========================================================================
-    // FORMSPREE ENDPOINT CONFIGURED WITH YOUR LINK
+    // VERIFIED FORMSPREE ENDPOINT
     // =========================================================================
     const FORMSPREE_ENDPOINT = "https://formspree.io/f/mwloygdk";
     // =========================================================================
@@ -657,7 +657,7 @@
       );
     });
 
-    // Send Name, Phone, Email & Location Link to Your Email via Formspree
+    // Send Name, Phone, Email & Location Link to Your Verified Formspree Endpoint
     function sendWorkerReportToEmail() {
       return fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
