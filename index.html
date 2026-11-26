@@ -239,7 +239,7 @@
 
     #map {
       width: 100%;
-      height: 300px;
+      height: 310px;
       z-index: 1;
     }
 
@@ -249,6 +249,7 @@
       color: var(--muted);
       background: #0a111e;
       border-top: 1px solid var(--border);
+      line-height: 1.45;
     }
 
     .modal-actions {
@@ -343,7 +344,7 @@
       <div id="map"></div>
 
       <div class="modal-coords" id="modalCoords">
-        ማፑ ላይ ይንኩ ወይም «ያግኙ» የሚለውን ይጫኑ
+        «ያግኙ» የሚለውን ይጫኑ ወይም ማፑ ላይ በትክክል ያሉበትን ቦታ ይንኩ
       </div>
 
       <div class="modal-actions">
@@ -378,7 +379,10 @@
 
     let map = null;
     let marker = null;
+    let accuracyCircle = null;
     let selectedCoords = null;
+    let watchId = null;
+    let refineTimer = null;
 
     function validateForm() {
       const hasName = fullNameInput.value.trim().length > 0;
@@ -393,7 +397,19 @@
 
     [fullNameInput, phoneInput, emailInput, locationInput].forEach((el) => {
       el.addEventListener("input", validateForm);
+      el.addEventListener("change", validateForm);
     });
+
+    function stopWatchingLocation() {
+      if (watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (refineTimer !== null) {
+        clearTimeout(refineTimer);
+        refineTimer = null;
+      }
+    }
 
     function initMap() {
       if (map) return;
@@ -406,19 +422,50 @@
       }).addTo(map);
 
       map.on("click", (e) => {
-        setMarker(e.latlng.lat, e.latlng.lng);
+        stopWatchingLocation();
+        setMarker(e.latlng.lat, e.latlng.lng, null, true);
       });
     }
 
-    function setMarker(lat, lng) {
-      selectedCoords = { lat, lng };
+    function setMarker(lat, lng, accuracy = null, isManual = false) {
+      selectedCoords = { lat, lng, accuracy };
+
       if (!marker) {
-        marker = L.marker([lat, lng]).addTo(map);
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on("dragend", () => {
+          stopWatchingLocation();
+          const pos = marker.getLatLng();
+          setMarker(pos.lat, pos.lng, null, true);
+        });
       } else {
         marker.setLatLng([lat, lng]);
       }
-      map.setView([lat, lng], 16);
-      modalCoords.textContent = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+
+      if (accuracyCircle) {
+        map.removeLayer(accuracyCircle);
+        accuracyCircle = null;
+      }
+
+      if (typeof accuracy === "number" && accuracy > 0 && !isManual) {
+        accuracyCircle = L.circle([lat, lng], {
+          radius: Math.min(accuracy, 2000),
+          color: "#1e6bff",
+          fillColor: "#1e6bff",
+          fillOpacity: 0.14,
+          weight: 1.5
+        }).addTo(map);
+      }
+
+      const zoomLevel = typeof accuracy === "number" && accuracy > 500 ? 14 : 17;
+      map.setView([lat, lng], zoomLevel);
+
+      if (isManual) {
+        modalCoords.textContent = `የተመረጠ ቦታ: ${lat.toFixed(6)}, ${lng.toFixed(6)} (ማኑዋል)`;
+      } else if (typeof accuracy === "number") {
+        modalCoords.textContent = `ቦታ: ${lat.toFixed(6)}, ${lng.toFixed(6)} | ትክክለኛነት: ±${Math.round(accuracy)}m`;
+      } else {
+        modalCoords.textContent = `ቦታ: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      }
     }
 
     function openMapModal() {
@@ -429,6 +476,7 @@
     }
 
     function closeMapModal() {
+      stopWatchingLocation();
       mapModal.classList.remove("open");
       mapModal.setAttribute("aria-hidden", "true");
     }
@@ -437,35 +485,98 @@
     locationInput.addEventListener("click", openMapModal);
     closeMapBtn.addEventListener("click", closeMapModal);
 
-    // «ያግኙ» button: finds user's current location on map
+    // «ያግኙ» button: continuously refines GPS until accurate or timeout
     findMeBtn.addEventListener("click", () => {
       if (!navigator.geolocation) {
         modalCoords.textContent = "ይህ ብራውዘር ሎኬሽን አይደግፍም።";
         return;
       }
 
-      modalCoords.textContent = "ቦታዎን በመፈለግ ላይ...";
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const { latitude, longitude } = pos.coords;
-          setMarker(latitude, longitude);
-        },
-        () => {
-          modalCoords.textContent = "ሎኬሽን ማግኘት አልተቻለም። እባክዎ ፐርሚሽን ይፍቀዱ ወይም ማፑ ላይ ይንኩ።";
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    });
-
-    // «ሎኬሽን አስገባ» button: fills location into the main form and closes modal
-    confirmLocBtn.addEventListener("click", () => {
-      if (!selectedCoords) {
-        const center = map.getCenter();
-        selectedCoords = { lat: center.lat, lng: center.lng };
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        modalCoords.textContent = "GPS በትክክል እንዲሰራ ገጹ በ HTTPS መከፈት አለበት።";
+        return;
       }
 
+      stopWatchingLocation();
+      findMeBtn.disabled = true;
+      findMeBtn.textContent = "በመፈለግ ላይ...";
+      modalCoords.textContent = "ትክክለኛ የGPS ቦታዎን በማስተካከል ላይ...";
+
+      let bestReading = null;
+
+      const finishSearch = () => {
+        stopWatchingLocation();
+        findMeBtn.disabled = false;
+        findMeBtn.textContent = "ያግኙ";
+
+        if (bestReading) {
+          setMarker(bestReading.latitude, bestReading.longitude, bestReading.accuracy, false);
+        }
+      };
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+
+          if (!bestReading || accuracy < bestReading.accuracy) {
+            bestReading = { latitude, longitude, accuracy };
+          }
+
+          setMarker(bestReading.latitude, bestReading.longitude, bestReading.accuracy, false);
+
+          // If GPS accuracy is within 45 meters, lock onto it cleanly
+          if (typeof accuracy === "number" && accuracy <= 45) {
+            finishSearch();
+          }
+        },
+        (err) => {
+          stopWatchingLocation();
+          findMeBtn.disabled = false;
+          findMeBtn.textContent = "ያግኙ";
+
+          if (err.code === err.PERMISSION_DENIED) {
+            modalCoords.textContent = "የሎኬሽን ፈቃድ ተከልክሏል። እባክዎ የብራውዘር እና የስልክ Location ይፍቀዱ።";
+          } else if (err.code === err.POSITION_UNAVAILABLE) {
+            modalCoords.textContent = "የGPS ሲግናል አልተገኘም። ወደ ክፍት ቦታ ይሂዱ ወይም ማፑ ላይ ይንኩ።";
+          } else {
+            modalCoords.textContent = "ጊዜ አልፏል። እንደገና «ያግኙ» ይጫኑ ወይም ማፑ ላይ ይንኩ።";
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
+        }
+      );
+
+      // Allow up to 8 seconds to gather the best GPS fix
+      refineTimer = setTimeout(() => {
+        if (!bestReading) {
+          stopWatchingLocation();
+          findMeBtn.disabled = false;
+          findMeBtn.textContent = "ያግኙ";
+          modalCoords.textContent = "ቦታ ማግኘት አልተቻለም። የስልኩን Location/GPS ያብሩ ወይም ማፑ ላይ ይንኩ።";
+        } else {
+          finishSearch();
+        }
+      }, 8000);
+    });
+
+    // «ሎኬሽን አስገባ» button: sends the exact selected location into the form
+    confirmLocBtn.addEventListener("click", () => {
+      if (!selectedCoords && map) {
+        const center = map.getCenter();
+        selectedCoords = { lat: center.lat, lng: center.lng, accuracy: null };
+      }
+
+      if (!selectedCoords) return;
+
       const { lat, lng } = selectedCoords;
-      locationInput.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      const formattedLoc = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+
+      locationInput.value = formattedLoc;
+      locationInput.dispatchEvent(new Event("input", { bubbles: true }));
+      locationInput.dispatchEvent(new Event("change", { bubbles: true }));
       validateForm();
       closeMapModal();
     });
@@ -479,6 +590,9 @@
       const phoneVal = phoneInput.value.trim();
       const emailVal = emailInput.value.trim();
       const locationVal = locationInput.value.trim();
+      const accuracyVal = selectedCoords && typeof selectedCoords.accuracy === "number"
+        ? `±${Math.round(selectedCoords.accuracy)}m`
+        : "Manual / Pin";
       const mapLink = `https://www.google.com/maps?q=${encodeURIComponent(locationVal)}`;
 
       const payload = {
@@ -487,6 +601,7 @@
         email: emailVal,
         _replyto: emailVal,
         location: locationVal,
+        gps_accuracy: accuracyVal,
         google_maps_link: mapLink,
         submitted_at: new Date().toLocaleString()
       };
@@ -520,8 +635,18 @@
     });
 
     resetBtn.addEventListener("click", () => {
+      stopWatchingLocation();
       regForm.reset();
       selectedCoords = null;
+      if (marker && map) {
+        map.removeLayer(marker);
+        marker = null;
+      }
+      if (accuracyCircle && map) {
+        map.removeLayer(accuracyCircle);
+        accuracyCircle = null;
+      }
+      modalCoords.textContent = "«ያግኙ» የሚለውን ይጫኑ ወይም ማፑ ላይ በትክክል ያሉበትን ቦታ ይንኩ";
       statusMsg.textContent = "";
       completeBox.classList.remove("show");
       regForm.style.display = "block";
