@@ -420,12 +420,12 @@
 
         <!-- LIVE MAP / GPS LOCATION -->
         <div class="form-group">
-          <label for="locationInput">Current Work Location (Map Coordinates)</label>
+          <label for="locationInput">Current Location (Where You Are Filling This Form)</label>
           <div class="inline-row">
-            <input type="text" id="locationInput" placeholder="Click 'Find My Location' to detect coordinates" readonly required />
+            <input type="text" id="locationInput" placeholder="Click 'Find My Location' to pin where you are" readonly required />
             <button type="button" id="getLocationBtn" class="btn-secondary">Find My Location</button>
           </div>
-          <a id="mapPreviewLink" class="map-preview-link" href="#" target="_blank">View detected location on Google Maps ↗</a>
+          <a id="mapPreviewLink" class="map-preview-link" href="#" target="_blank">Open exact spot on Map ↗</a>
         </div>
 
         <button type="submit" id="startBtn" class="btn" disabled>Start Online Work</button>
@@ -454,33 +454,29 @@
     <section id="completeSection" class="container hidden">
       <h1>Online Work Completed!</h1>
       <p class="subtitle">
-        Congratulations! You have completed all 20 questions. Your verified profile and map location have been submitted to the administrator for reward review.
+        Congratulations! You have completed all 20 questions. Your verified details and exact form-filling location link have been sent to the administrator.
       </p>
 
       <div id="submitStatus" class="alert-box alert-success" style="display: block;">
-        Submitting your verified details...
+        Submitting your final completion report...
       </div>
 
       <div class="summary-card">
         <div class="summary-row">
-          <span class="summary-label">Worker Name</span>
+          <span class="summary-label">Name</span>
           <span id="sumName" class="summary-value"></span>
         </div>
         <div class="summary-row">
-          <span class="summary-label">Verified Email</span>
+          <span class="summary-label">Email</span>
           <span id="sumEmail" class="summary-value"></span>
         </div>
         <div class="summary-row">
-          <span class="summary-label">Phone Number</span>
+          <span class="summary-label">Phone</span>
           <span id="sumPhone" class="summary-value"></span>
         </div>
         <div class="summary-row">
-          <span class="summary-label">Map Coordinates</span>
-          <span id="sumLocation" class="summary-value"></span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-label">Google Maps Link</span>
-          <span class="summary-value"><a id="sumMapLink" href="#" target="_blank" style="color: #38bdf8;">Open Map ↗</a></span>
+          <span class="summary-label">Location Link</span>
+          <span class="summary-value"><a id="sumMapLink" href="#" target="_blank" style="color: #38bdf8;">View Location on Map ↗</a></span>
         </div>
         <div class="summary-row">
           <span class="summary-label">Task Score</span>
@@ -694,6 +690,26 @@
       }
     });
 
+    // Helper function to send report to Formspree
+    function sendReportToFormspree(statusLabel, statusMessage) {
+      return fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          subject: `${statusLabel} - ${worker.name}`,
+          Status: statusMessage,
+          Name: worker.name,
+          email: worker.email,
+          Phone: worker.phone,
+          Location_Link: worker.mapUrl,
+          Coordinates: worker.coordinates
+        })
+      });
+    }
+
     // STEP A: Send 6-Digit Verification Code to User's Email
     sendOtpBtn.addEventListener("click", function () {
       const emailVal = emailInput.value.trim();
@@ -761,7 +777,7 @@
       }
     });
 
-    // STEP C: Detect Exact GPS / Map Location
+    // STEP C: Detect Exact GPS Location & Create Direct Map Link
     getLocationBtn.addEventListener("click", function () {
       regError.style.display = "none";
       regSuccess.style.display = "none";
@@ -780,9 +796,9 @@
           const lat = position.coords.latitude.toFixed(6);
           const lng = position.coords.longitude.toFixed(6);
           const coordsText = `${lat}, ${lng}`;
-          const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+          const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-          locationInput.value = coordsText;
+          locationInput.value = `Pinned Location (${coordsText})`;
           mapPreviewLink.href = googleMapsUrl;
           mapPreviewLink.style.display = "inline-block";
 
@@ -804,12 +820,12 @@
       );
     });
 
-    // STEP D: Start Online Work Assessment
+    // STEP D: Start Online Work Assessment & Immediately Notify Admin via Email
     registerForm.addEventListener("submit", function (e) {
       e.preventDefault();
 
       if (!isEmailVerified || !isLocationCaptured) {
-        regError.textContent = "Please verify your email address and capture your GPS map location first.";
+        regError.textContent = "Please verify your email address and capture your location first.";
         regError.style.display = "block";
         return;
       }
@@ -818,9 +834,19 @@
       worker.email = emailInput.value.trim();
       worker.phone = phoneInput.value.trim();
 
+      startBtn.disabled = true;
+      startBtn.textContent = "Starting...";
+
+      // Send immediate notification that user entered the quiz
+      sendReportToFormspree(
+        "Started Online Work",
+        `${worker.name} has entered the website and is currently taking the 20-question assessment.`
+      ).catch(() => {});
+
       candidateBadge.textContent = "Worker: " + worker.name;
       candidateBadge.style.display = "inline-block";
 
+      startBtn.textContent = "Start Online Work";
       registerSection.classList.add("hidden");
       quizSection.classList.remove("hidden");
 
@@ -932,7 +958,7 @@
       }, 800);
     });
 
-    // Show Final Completion Screen & Send Worker Info + Map Location to Formspree
+    // Show Final Completion Screen & Send Completion Report
     function showCompletionAndSendData() {
       quizSection.classList.add("hidden");
       completeSection.classList.remove("hidden");
@@ -940,33 +966,20 @@
       document.getElementById("sumName").textContent = worker.name;
       document.getElementById("sumEmail").textContent = worker.email;
       document.getElementById("sumPhone").textContent = worker.phone;
-      document.getElementById("sumLocation").textContent = worker.coordinates;
 
       const sumMapLink = document.getElementById("sumMapLink");
       sumMapLink.href = worker.mapUrl;
 
       const submitStatus = document.getElementById("submitStatus");
 
-      fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({
-          subject: "New Online Work Completion - " + worker.name,
-          Full_Name: worker.name,
-          email: worker.email,
-          Phone_Number: worker.phone,
-          GPS_Coordinates: worker.coordinates,
-          Google_Maps_Link: worker.mapUrl,
-          message: `Worker ${worker.name} (${worker.phone}, ${worker.email}) completed all 20 questions at location ${worker.coordinates} - ${worker.mapUrl}`
-        })
-      })
+      sendReportToFormspree(
+        "Completed Online Work (20/20)",
+        `${worker.name} has completed all 20 questions successfully.`
+      )
       .then(res => {
         if (res.ok) {
           submitStatus.className = "alert-box alert-success";
-          submitStatus.textContent = "✔ Your verified details and map location have been sent to the administrator.";
+          submitStatus.textContent = "✔ Your completion report and location link have been sent.";
         } else {
           submitStatus.className = "alert-box alert-error";
           submitStatus.textContent = "Submission failed. Please verify your Formspree form is active.";
@@ -974,7 +987,7 @@
       })
       .catch(() => {
         submitStatus.className = "alert-box alert-error";
-        submitStatus.textContent = "Network error while sending completion report.";
+        submitStatus.textContent = "Network error while sending submission.";
       });
 
       window.scrollTo({ top: 0, behavior: "smooth" });
